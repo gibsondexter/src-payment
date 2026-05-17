@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Treasurer Dashboard</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:linear-gradient(135deg,#1e40af,#2563eb);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:15px;
+flex-direction:column;
+gap:20px;
+}
+
+/* CARD */
+
+.container{
+background:white;
+padding:25px;
+width:100%;
+max-width:400px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+h2{
+text-align:center;
+color:#2563eb;
+margin-bottom:15px;
+}
+
+/* INPUTS */
+
+input, select{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:14px;
+}
+
+/* BUTTON */
+
+button{
+width:100%;
+padding:13px;
+margin-top:15px;
+background:#2563eb;
+color:white;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:15px;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+/* DELETE BUTTON */
+
+.deleteBtn{
+background:#dc2626;
+}
+
+.deleteBtn:hover{
+background:#b91c1c;
+}
+
+/* MESSAGE */
+
+.msg{
+text-align:center;
+margin-top:12px;
+font-size:13px;
+font-weight:bold;
+}
+
+.success{ color:green; }
+.error{ color:red; }
+
+/* LIST */
+
+.listBox{
+background:white;
+padding:20px;
+width:100%;
+max-width:400px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ADD TREASURER -->
+<div class="container">
+
+<h2>Add Treasurer</h2>
+
+<input type="text" id="name" placeholder="Full Name">
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+
+<button onclick="addTreasurer()">
+Save Treasurer
+</button>
+
+<div class="msg" id="msg"></div>
+
+</div>
+
+<!-- DELETE TREASURER DASHBOARD -->
+<div class="listBox">
+
+<h2 style="text-align:center;color:#dc2626;">
+Delete Treasurer
+</h2>
+
+<select id="treasurerList">
+<option value="">Select Treasurer</option>
+</select>
+
+<button class="deleteBtn" onclick="deleteTreasurer()">
+Delete Selected Treasurer
+</button>
+
+<div class="msg" id="deleteMsg"></div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+query,
+where,
+deleteDoc,
+doc
+}
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+/* FIREBASE CONFIG */
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyC2tLYcuYtItfwz4c1O7TOVEkUqvPXkQuQ",
+authDomain: "treasure-management-system.firebaseapp.com",
+projectId: "treasure-management-system",
+storageBucket: "treasure-management-system.firebasestorage.app",
+messagingSenderId: "776393173475",
+appId: "1:776393173475:web:3a5c0d6284b4b5cdcd58d6"
+
+};
+
+/* INIT */
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* LOAD TREASURERS */
+
+async function loadTreasurers(){
+
+const select = document.getElementById("treasurerList");
+
+select.innerHTML = `<option value="">Select Treasurer</option>`;
+
+const snapshot = await getDocs(collection(db,"treasurers"));
+
+snapshot.forEach((docSnap)=>{
+
+const data = docSnap.data();
+
+select.innerHTML += `
+<option value="${docSnap.id}">
+${data.name} (${data.username})
+</option>
+`;
+
+});
+
+}
+
+loadTreasurers();
+
+/* ADD TREASURER */
+
+window.addTreasurer = async function(){
+
+let name =
+document.getElementById("name").value.trim();
+
+let username =
+document.getElementById("username").value.trim();
+
+let password =
+document.getElementById("password").value.trim();
+
+let msg =
+document.getElementById("msg");
+
+if(!name || !username || !password){
+
+msg.innerText = "Fill all fields";
+msg.className = "msg error";
+return;
+
+}
+
+try{
+
+const q = query(
+collection(db,"treasurers"),
+where("username","==",username)
+);
+
+const querySnapshot = await getDocs(q);
+
+if(!querySnapshot.empty){
+
+msg.innerText = "Treasurer already exists";
+msg.className = "msg error";
+return;
+
+}
+
+await addDoc(collection(db,"treasurers"),{
+name,
+username,
+password,
+createdAt:new Date().toLocaleString()
+});
+
+msg.innerText = "Treasurer added successfully!";
+msg.className = "msg success";
+
+/* CLEAR */
+document.getElementById("name").value = "";
+document.getElementById("username").value = "";
+document.getElementById("password").value = "";
+
+/* RELOAD LIST */
+loadTreasurers();
+
+}catch(error){
+
+msg.innerText = "Error saving treasurer";
+msg.className = "msg error";
+
+console.log(error);
+
+}
+
+}
+
+/* DELETE TREASURER */
+
+window.deleteTreasurer = async function(){
+
+const id =
+document.getElementById("treasurerList").value;
+
+const msg =
+document.getElementById("deleteMsg");
+
+if(!id){
+
+msg.innerText = "Select a treasurer first";
+msg.className = "msg error";
+return;
+
+}
+
+try{
+
+await deleteDoc(doc(db,"treasurers",id));
+
+msg.innerText = "Treasurer deleted successfully";
+msg.className = "msg success";
+
+/* refresh list */
+loadTreasurers();
+
+}catch(error){
+
+msg.innerText = "Error deleting treasurer";
+msg.className = "msg error";
+
+console.log(error);
+
+}
+
+}
+
+</script>
+
+</body>
+</html>

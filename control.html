@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Treasurer Control Panel</title>
+
+<style>
+
+/* TOAST */
+#toast{
+position:fixed;
+top:20px;
+right:20px;
+background:#16a34a;
+color:white;
+padding:12px 18px;
+border-radius:10px;
+display:none;
+font-weight:bold;
+z-index:9999;
+box-shadow:0 5px 15px rgba(0,0,0,0.2);
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:#eef2f7;
+padding:15px;
+}
+
+.container{
+max-width:800px;
+margin:auto;
+}
+
+.header{
+background:#1d4ed8;
+color:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:15px;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+input,select{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:14px;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:12px;
+border:none;
+border-radius:10px;
+color:white;
+background:#2563eb;
+font-size:15px;
+cursor:pointer;
+}
+
+button:hover{
+background:#1d4ed8;
+}
+
+.danger{
+background:#dc2626;
+}
+
+.statusBox{
+padding:15px;
+border-radius:12px;
+font-weight:bold;
+line-height:1.8;
+}
+
+.open{
+background:#dcfce7;
+color:#16a34a;
+}
+
+.closed{
+background:#fee2e2;
+color:#dc2626;
+}
+
+.loading{
+text-align:center;
+padding:20px;
+font-weight:bold;
+color:#2563eb;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<div class="container">
+
+<div class="header">
+<h1>Treasurer Control Panel</h1>
+<p>System Administration</p>
+</div>
+
+<!-- STATUS VIEW -->
+<div class="card">
+
+<h3>Current System Status</h3>
+
+<div id="statusView" class="loading">
+Loading settings...
+</div>
+
+</div>
+
+<!-- CONTROL FORM -->
+<div class="card">
+
+<h3>Set Academic Settings</h3>
+
+<label>Academic Year</label>
+<input type="text" id="year" placeholder="e.g 2026/2027">
+
+<label>Semester</label>
+<select id="semester">
+<option>Semester I</option>
+<option>Semester II</option>
+</select>
+
+<label>Fee Amount (MK)</label>
+<input type="number" id="amount" placeholder="250000">
+
+<label>Portal Control</label>
+<select id="portal">
+<option value="true">OPEN PORTAL</option>
+<option value="false">CLOSE PORTAL</option>
+</select>
+
+<button onclick="saveSettings()">
+Save & Apply Changes
+</button>
+
+<button class="danger" onclick="resetSystem()">
+Reset System
+</button>
+
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+import {
+getFirestore,
+doc,
+setDoc,
+getDoc,
+deleteDoc
+} from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyC2tLYcuYtItfwz4c1O7TOVEkUqvPXkQuQ",
+authDomain: "treasure-management-system.firebaseapp.com",
+projectId: "treasure-management-system",
+storageBucket: "treasure-management-system.firebasestorage.app",
+messagingSenderId: "776393173475",
+appId: "1:776393173475:web:3a5c0d6284b4b5cdcd58d6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* TOAST FUNCTION */
+function showToast(msg, color="#16a34a"){
+const toast = document.getElementById("toast");
+
+toast.innerText = msg;
+toast.style.background = color;
+toast.style.display = "block";
+
+setTimeout(()=>{
+toast.style.display = "none";
+}, 2500);
+}
+
+/* LOAD SETTINGS */
+async function loadSettings(){
+
+const box = document.getElementById("statusView");
+
+try{
+
+const snap = await getDoc(doc(db,"settings","financeSettings"));
+
+if(!snap.exists()){
+box.className = "statusBox closed";
+box.innerHTML = "❌ No settings found in Firebase";
+return;
+}
+
+const s = snap.data();
+
+document.getElementById("year").value = s.academicYear || "";
+document.getElementById("semester").value = s.semester || "Semester I";
+document.getElementById("amount").value = s.amount || "";
+document.getElementById("portal").value = s.portalOpen ? "true" : "false";
+
+renderStatus(s);
+
+}catch(err){
+console.log(err);
+box.className = "statusBox closed";
+box.innerHTML = "❌ Error loading settings";
+}
+
+}
+
+/* STATUS UI */
+function renderStatus(s){
+
+const box = document.getElementById("statusView");
+
+if(s.portalOpen){
+box.className = "statusBox open";
+box.innerHTML = `
+✅ PORTAL OPEN <br><br>
+Year: ${s.academicYear}<br>
+Semester: ${s.semester}<br>
+Amount: MK${s.amount}
+`;
+}else{
+box.className = "statusBox closed";
+box.innerHTML = "❌ PORTAL CLOSED";
+}
+
+}
+
+/* SAVE SETTINGS */
+window.saveSettings = async function(){
+
+const settings = {
+academicYear: document.getElementById("year").value,
+semester: document.getElementById("semester").value,
+amount: document.getElementById("amount").value,
+portalOpen: document.getElementById("portal").value === "true"
+};
+
+try{
+
+await setDoc(doc(db,"settings","financeSettings"),settings);
+
+showToast("✅ Successfully saved to Firebase!");
+
+renderStatus(settings);
+
+}catch(err){
+console.log(err);
+showToast("❌ Failed to save!", "#dc2626");
+}
+
+};
+
+/* RESET */
+window.resetSystem = async function(){
+
+if(confirm("Reset system settings?")){
+
+await deleteDoc(doc(db,"settings","financeSettings"));
+
+document.getElementById("year").value = "";
+document.getElementById("amount").value = "";
+
+document.getElementById("statusView").className = "statusBox closed";
+document.getElementById("statusView").innerHTML = "❌ System reset";
+
+showToast("System reset done", "#dc2626");
+}
+
+};
+
+loadSettings();
+
+</script>
+
+</body>
+</html>

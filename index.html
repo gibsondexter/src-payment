@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Student Portal Login</title>
+
+
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#2563eb,#1e40af);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+padding:15px;
+overflow:hidden;
+}
+
+.container{
+width:100%;
+max-width:430px;
+background:white;
+border-radius:18px;
+padding:20px;
+box-shadow:0 15px 30px rgba(0,0,0,0.25);
+}
+
+h2{
+text-align:center;
+color:#2563eb;
+font-size:22px;
+margin-bottom:10px;
+}
+
+input,
+select{
+width:100%;
+padding:13px;
+margin-top:10px;
+border:1px solid #d1d5db;
+border-radius:12px;
+font-size:15px;
+outline:none;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:15px;
+border:none;
+border-radius:12px;
+background:#2563eb;
+color:white;
+font-size:16px;
+cursor:pointer;
+}
+
+button:active{
+transform:scale(0.98);
+}
+
+.switch{
+text-align:center;
+margin-top:12px;
+font-size:13px;
+color:#2563eb;
+cursor:pointer;
+}
+
+.msg{
+text-align:center;
+margin-top:10px;
+font-size:13px;
+color:red;
+}
+
+.success{
+color:green;
+}
+
+.hidden{
+display:none;
+}
+
+.loading{
+opacity:0.7;
+pointer-events:none;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginBox">
+
+    
+
+<h2>PAY YOUR SRC FEE</h2>
+
+<input type="text"
+id="loginUser"
+placeholder="Registration Number">
+
+<input type="password"
+id="loginPass"
+placeholder="Password">
+
+<button onclick="login()">
+Login
+</button>
+
+<div class="switch" onclick="showRegister()">
+Don't have an account? Register
+</div>
+
+<div id="loginMsg" class="msg"></div>
+
+</div>
+
+<!-- REGISTER -->
+<div id="registerBox" class="hidden">
+
+<h2>Create Account</h2>
+
+<input type="text"
+id="fullName"
+placeholder="Full Name">
+
+<select id="year">
+<option value="">Select Year</option>
+<option>Year 1</option>
+<option>Year 2</option>
+<option>Year 3</option>
+<option>Year 4</option>
+</select>
+
+<input type="text"
+id="program"
+placeholder="Program (e.g BED Science)">
+
+<input type="text"
+id="regNumber"
+placeholder="Registration Number">
+
+<input type="password"
+id="regPassword"
+placeholder="Password">
+
+<button onclick="register()">
+Register
+</button>
+
+<div class="switch" onclick="showLogin()">
+Already have an account? Login
+</div>
+
+<div id="regMsg" class="msg"></div>
+
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+query,
+where
+}
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+/* FIREBASE CONFIG */
+const firebaseConfig = {
+apiKey: "AIzaSyC2tLYcuYtItfwz4c1O7TOVEkUqvPXkQuQ",
+authDomain: "treasure-management-system.firebaseapp.com",
+projectId: "treasure-management-system",
+storageBucket: "treasure-management-system.firebasestorage.app",
+messagingSenderId: "776393173475",
+appId: "1:776393173475:web:3a5c0d6284b4b5cdcd58d6"
+};
+
+/* INIT FIREBASE */
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* SWITCH */
+window.showRegister = function(){
+
+document.getElementById("loginBox").classList.add("hidden");
+document.getElementById("registerBox").classList.remove("hidden");
+
+}
+
+window.addEventListener("load", function(){
+
+const user =
+JSON.parse(localStorage.getItem("loggedUser"));
+
+if(user){
+
+// If already logged in → redirect automatically
+if(user.role === "student"){
+window.location.href = "student.html";
+}
+
+if(user.role === "treasurer"){
+window.location.href = "treasure.html";
+}
+
+}
+
+});
+
+window.showLogin = function(){
+
+document.getElementById("registerBox").classList.add("hidden");
+document.getElementById("loginBox").classList.remove("hidden");
+
+}
+
+/* REGISTER */
+window.register = async function(){
+
+const fullName =
+document.getElementById("fullName").value.trim();
+
+const year =
+document.getElementById("year").value;
+
+const program =
+document.getElementById("program").value.trim();
+
+const reg =
+document.getElementById("regNumber").value.trim();
+
+const pass =
+document.getElementById("regPassword").value;
+
+const regMsg =
+document.getElementById("regMsg");
+
+if(!fullName || !year || !program || !reg || !pass){
+regMsg.innerText = "Fill all fields";
+return;
+}
+
+regMsg.innerText = "Checking account...";
+
+/* CHECK EXISTING USER */
+const q = query(
+collection(db,"users"),
+where("reg","==",reg)
+);
+
+const querySnapshot = await getDocs(q);
+
+if(!querySnapshot.empty){
+regMsg.innerText = "User already exists";
+return;
+}
+
+/* SAVE USER */
+await addDoc(collection(db,"users"),{
+fullName,
+year,
+program,
+reg,
+pass,
+createdAt:new Date().toLocaleString()
+});
+
+regMsg.innerText = "Account created successfully!";
+regMsg.classList.add("success");
+
+/* CLEAR */
+document.getElementById("fullName").value = "";
+document.getElementById("year").value = "";
+document.getElementById("program").value = "";
+document.getElementById("regNumber").value = "";
+document.getElementById("regPassword").value = "";
+
+}
+
+/* LOGIN */
+window.login = async function(){
+
+const username =
+document.getElementById("loginUser").value.trim();
+
+const password =
+document.getElementById("loginPass").value;
+
+const loginMsg =
+document.getElementById("loginMsg");
+
+if(!username || !password){
+loginMsg.innerText = "Enter login details";
+return;
+}
+
+loginMsg.innerText = "Logging in...";
+
+/* STUDENT LOGIN */
+const studentQuery = query(
+collection(db,"users"),
+where("reg","==",username),
+where("pass","==",password)
+);
+
+const studentSnap = await getDocs(studentQuery);
+
+if(!studentSnap.empty){
+
+let studentData;
+
+studentSnap.forEach(doc=>{
+studentData = doc.data();
+});
+
+const session = {
+name: studentData.fullName,
+role: "student",
+reg: studentData.reg
+};
+
+/* 🔥 IMPORTANT FIX */
+localStorage.setItem("loggedUser", JSON.stringify(session));
+localStorage.setItem("currentUser", JSON.stringify(studentData));
+
+window.location.href = "student.html";
+
+return;
+}
+
+/* TREASURER LOGIN */
+const treasurerQuery = query(
+collection(db,"treasurers"),
+where("username","==",username),
+where("password","==",password)
+);
+
+const treasurerSnap = await getDocs(treasurerQuery);
+
+if(!treasurerSnap.empty){
+
+let treasurerData;
+
+treasurerSnap.forEach(doc=>{
+treasurerData = doc.data();
+});
+
+const session = {
+name: treasurerData.name,
+role: "treasurer",
+username: treasurerData.username
+};
+
+/* 🔥 IMPORTANT FIX */
+localStorage.setItem("loggedUser", JSON.stringify(session));
+localStorage.setItem("currentTreasurer", JSON.stringify(treasurerData));
+
+window.location.href = "treasure.html";
+
+return;
+}
+
+loginMsg.innerText = "Invalid login details";
+
+}
+
+</script>
+
+</body>
+</html>

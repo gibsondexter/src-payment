@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Treasurer Dashboard</title>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#eef2f7;
+padding:15px;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+}
+
+
+
+.summary{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:15px;
+margin-bottom:20px;
+}
+
+.box{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+.box h2{
+margin-top:10px;
+font-size:28px;
+color:#2563eb;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+overflow-x:auto;
+}
+
+input{
+width:100%;
+padding:13px;
+border:1px solid #d1d5db;
+border-radius:10px;
+margin-bottom:15px;
+font-size:15px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+min-width:1200px;
+}
+
+th,
+td{
+padding:14px;
+text-align:left;
+border-bottom:1px solid #e5e7eb;
+font-size:14px;
+}
+
+th{
+background:#f3f4f6;
+}
+
+.status{
+padding:6px 12px;
+border-radius:8px;
+font-size:12px;
+font-weight:bold;
+}
+
+.pending{
+background:#fef3c7;
+color:#d97706;
+}
+
+.paid{
+background:#dcfce7;
+color:#16a34a;
+}
+
+.rejected{
+background:#fee2e2;
+color:#dc2626;
+}
+
+button{
+padding:10px 15px;
+border:none;
+border-radius:8px;
+color:white;
+cursor:pointer;
+font-size:13px;
+margin-right:5px;
+margin-top:5px;
+}
+
+.approve{
+background:#16a34a;
+}
+
+.reject{
+background:#dc2626;
+}
+
+.receiptbtn{
+background:#2563eb;
+}
+
+.imagebtn{
+background:#7c3aed;
+}
+
+.footer{
+text-align:center;
+padding:20px;
+font-size:14px;
+color:#6b7280;
+}
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+display:none;
+justify-content:center;
+align-items:center;
+padding:15px;
+z-index:1000;
+}
+
+.modal-content{
+background:white;
+width:100%;
+max-width:550px;
+padding:25px;
+border-radius:15px;
+max-height:90vh;
+overflow:auto;
+}
+
+.modal-content h2{
+margin-bottom:15px;
+color:#2563eb;
+text-align:center;
+}
+
+.modal-content p{
+margin-top:10px;
+line-height:1.6;
+}
+
+.modal-content img{
+width:100%;
+margin-top:15px;
+border-radius:10px;
+border:1px solid #d1d5db;
+}
+
+.printbtn{
+width:100%;
+background:#2563eb;
+padding:14px;
+margin-top:20px;
+border:none;
+border-radius:10px;
+color:white;
+font-size:15px;
+cursor:pointer;
+}
+
+.closebtn{
+background:#dc2626;
+margin-top:10px;
+}
+/* HEADER */
+.header{
+background:#2563eb;
+color:white;
+padding:20px;
+border-radius:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+.header h1{
+font-size:22px;
+}
+
+.menu-icon{
+font-size:22px;
+cursor:pointer;
+}
+
+/* SIDE MENU */
+.sidebar{
+position:fixed;
+top:0;
+left:-260px;
+width:250px;
+height:100%;
+background:#111827;
+color:white;
+padding:20px;
+transition:0.3s;
+z-index:2000;
+}
+
+.sidebar h3{
+margin-bottom:20px;
+}
+
+.sidebar button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:8px;
+cursor:pointer;
+font-size:14px;
+}
+
+.sidebar .close{
+background:#dc2626;
+color:white;
+}
+
+.sidebar .nav{
+background:#2563eb;
+color:white;
+}
+
+.sidebar .control{
+background:#16a34a;
+color:white;
+}
+
+.sidebar .view{
+background:#7c3aed;
+color:white;
+}
+
+/* OVERLAY */
+.overlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.5);
+display:none;
+z-index:1500;
+}
+
+/* SECTIONS */
+.section{
+margin-top:20px;
+padding:20px;
+background:white;
+border-radius:15px;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+</style>
+
+</head>
+<body>
+    <!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closeMenu()"></div>
+
+<!-- SIDE MENU -->
+<div class="sidebar" id="sidebar">
+
+<h3>MENU</h3>
+
+<button class="close" onclick="closeMenu()">❌ Close</button>
+
+<button class="nav" onclick="goTo('searchSection')">
+🔍 Search Panel
+</button>
+
+<button class="control" onclick="goTo('controlSection')">
+⚙ Control Panel
+</button>
+
+<button class="view" onclick="goTo('viewSection')">
+📊 View Panel
+</button>
+
+</div>
+
+<div class="container">
+
+<h1>Treasurer Dashboard</h1>
+
+<i class="fa fa-bars menu-icon" onclick="openMenu()"></i>
+</div>
+
+<!-- VIEW SECTION -->
+<div class="section" id="viewSection">
+
+<div class="summary">
+
+<div class="box">
+<p>Total Payments</p>
+<h2 id="totalPayments">0</h2>
+</div>
+
+<div class="box">
+<p>Pending</p>
+<h2 id="pendingPayments">0</h2>
+</div>
+
+<div class="box">
+<p>Approved</p>
+<h2 id="approvedPayments">0</h2>
+</div>
+
+<div class="box">
+<p>Rejected</p>
+<h2 id="rejectedPayments">0</h2>
+</div>
+
+</div>
+
+<div class="card">
+
+<input type="text"
+id="searchInput"
+placeholder="Search Name, Student ID or Transaction ID"
+onkeyup="searchPayments()">
+
+<table>
+
+<thead>
+<tr>
+<th>Full Name</th>
+<th>Student ID</th>
+<th>Semester</th>
+<th>Amount</th>
+<th>Transaction ID</th>
+<th>Receipt</th>
+<th>Status</th>
+<th>Date</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="tableBody">
+</tbody>
+
+</table>
+
+</div>
+
+<div class="footer">
+Developed By Dexter Gibson
+</div>
+
+</div>
+
+<!-- RECEIPT MODAL -->
+
+<div class="modal" id="receiptModal">
+
+<div class="modal-content">
+
+<h2>NCE PAYMENT RECEIPT</h2>
+
+<div id="receiptDetails"></div>
+
+<button class="printbtn"
+onclick="window.print()">
+Print Receipt
+</button>
+
+<button class="printbtn closebtn"
+onclick="closeReceipt()">
+Close
+</button>
+
+</div>
+
+</div>
+
+<!-- IMAGE MODAL -->
+
+<div class="modal" id="imageModal">
+
+<div class="modal-content">
+
+<h2>Uploaded Receipt</h2>
+
+<img id="receiptImagePreview"
+src=""
+alt="Receipt Image">
+
+<button class="printbtn closebtn"
+onclick="closeImageModal()">
+Close
+</button>
+
+</div>
+
+</div>
+
+<script>
+    /* MENU FUNCTIONS */
+function openMenu(){
+document.getElementById("sidebar").style.left="0";
+document.getElementById("overlay").style.display="block";
+}
+
+function closeMenu(){
+document.getElementById("sidebar").style.left="-260px";
+document.getElementById("overlay").style.display="none";
+}
+
+function goTo(id){
+closeMenu();
+document.getElementById(id).scrollIntoView({behavior:"smooth"});
+}
+
+/* DEMO DATA */
+
+let payments = JSON.parse(localStorage.getItem("allPayments")) || [
+
+{
+fullName:"Dexter Gibson",
+studentId:"NCE/2026/015",
+semester:"Semester 1",
+amount:"250000",
+transactionId:"ABC123",
+status:"PENDING",
+submittedAt:new Date().toLocaleString(),
+receiptImage:"https://dummyimage.com/600x400/cccccc/000000&text=Receipt+Image"
+},
+
+{
+fullName:"John Banda",
+studentId:"NCE/2026/020",
+semester:"Semester 2",
+amount:"250000",
+transactionId:"XYZ456",
+status:"PENDING",
+submittedAt:new Date().toLocaleString(),
+receiptImage:"https://dummyimage.com/600x400/cccccc/000000&text=Receipt+Image"
+}
+
+];
+
+localStorage.setItem(
+"allPayments",
+JSON.stringify(payments)
+);
+
+function renderPayments(){
+
+const tableBody =
+document.getElementById("tableBody");
+
+tableBody.innerHTML = "";
+
+let pending = 0;
+let approved = 0;
+let rejected = 0;
+
+payments.forEach((payment,index)=>{
+
+if(payment.status==="PENDING") pending++;
+
+if(payment.status==="PAID") approved++;
+
+if(payment.status==="REJECTED") rejected++;
+
+let buttons = "";
+
+if(payment.status==="PENDING"){
+
+buttons = `
+<button class="approve"
+onclick="approvePayment(${index})">
+Approve
+</button>
+
+<button class="reject"
+onclick="rejectPayment(${index})">
+Reject
+</button>
+`;
+
+}else if(payment.status==="PAID"){
+
+buttons = `
+<button class="receiptbtn"
+onclick="viewReceipt(${index})">
+View Receipt
+</button>
+`;
+
+}
+
+const row = `
+
+<tr>
+
+<td>${payment.fullName}</td>
+
+<td>${payment.studentId}</td>
+
+<td>${payment.semester}</td>
+
+<td>MK${payment.amount}</td>
+
+<td>${payment.transactionId}</td>
+
+<td>
+<button class="imagebtn"
+onclick="viewImage('${payment.receiptImage}')">
+View Image
+</button>
+</td>
+
+<td>
+<span class="status ${payment.status.toLowerCase()}">
+${payment.status}
+</span>
+</td>
+
+<td>${payment.submittedAt}</td>
+
+<td>${buttons}</td>
+
+</tr>
+
+`;
+
+tableBody.innerHTML += row;
+
+});
+
+document.getElementById("totalPayments").innerHTML =
+payments.length;
+
+document.getElementById("pendingPayments").innerHTML =
+pending;
+
+document.getElementById("approvedPayments").innerHTML =
+approved;
+
+document.getElementById("rejectedPayments").innerHTML =
+rejected;
+
+}
+
+function approvePayment(index){
+
+payments[index].status = "PAID";
+
+payments[index].receiptNumber =
+"RCPT-" + Math.floor(Math.random()*99999);
+
+payments[index].approvedDate =
+new Date().toLocaleString();
+
+payments[index].approvedBy =
+"Treasurer DEXTER GIBSON";
+
+localStorage.setItem(
+"allPayments",
+JSON.stringify(payments)
+);
+
+alert("Payment Approved Successfully");
+
+renderPayments();
+
+}
+
+function rejectPayment(index){
+
+payments[index].status = "REJECTED";
+
+localStorage.setItem(
+"allPayments",
+JSON.stringify(payments)
+);
+
+alert("Payment Rejected");
+
+renderPayments();
+
+}
+
+function viewReceipt(index){
+
+const payment = payments[index];
+
+receiptModal.style.display = "flex";
+
+receiptDetails.innerHTML = `
+
+<p><b>Receipt No:</b>
+${payment.receiptNumber}</p>
+
+<p><b>Full Name:</b>
+${payment.fullName}</p>
+
+<p><b>Student ID:</b>
+${payment.studentId}</p>
+
+<p><b>Semester:</b>
+${payment.semester}</p>
+
+<p><b>Amount:</b>
+MK${payment.amount}</p>
+
+<p><b>Transaction ID:</b>
+${payment.transactionId}</p>
+
+<p><b>Status:</b>
+${payment.status}</p>
+
+<p><b>Approved By:</b>
+${payment.approvedBy}</p>
+
+<p><b>Date:</b>
+${payment.approvedDate}</p>
+
+`;
+
+}
+
+function closeReceipt(){
+
+receiptModal.style.display = "none";
+
+}
+
+function viewImage(imageSrc){
+
+imageModal.style.display = "flex";
+
+receiptImagePreview.src = imageSrc;
+
+}
+
+function closeImageModal(){
+
+imageModal.style.display = "none";
+
+}
+
+function searchPayments(){
+
+const input =
+document.getElementById("searchInput")
+.value.toLowerCase();
+
+const rows =
+document.querySelectorAll("tbody tr");
+
+rows.forEach(row=>{
+
+const text = row.innerText.toLowerCase();
+
+if(text.includes(input)){
+row.style.display = "";
+}else{
+row.style.display = "none";
+}
+
+});
+
+}
+
+renderPayments();
+
+</script>
+
+</body>
+</html>

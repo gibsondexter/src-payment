@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<title>Treasurer Report System</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial;
+}
+
+body{
+background:#eef2f7;
+padding:15px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+}
+
+.header{
+background:#1d4ed8;
+color:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:15px;
+margin-bottom:15px;
+box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+
+select{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:14px;
+}
+
+button{
+width:100%;
+padding:14px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+color:white;
+font-size:15px;
+cursor:pointer;
+}
+
+.btn-green{
+background:#16a34a;
+}
+
+.btn-blue{
+background:#2563eb;
+}
+
+.btn-red{
+background:#dc2626;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:15px;
+margin-top:15px;
+}
+
+.box{
+background:#f8fafc;
+padding:15px;
+border-radius:12px;
+text-align:center;
+}
+
+.box h2{
+color:#2563eb;
+margin-top:10px;
+}
+
+table{
+width:100%;
+margin-top:15px;
+border-collapse:collapse;
+overflow-x:auto;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid #ddd;
+font-size:14px;
+text-align:left;
+}
+
+th{
+background:#f3f4f6;
+}
+
+.loading{
+text-align:center;
+padding:20px;
+font-weight:bold;
+color:#2563eb;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<h1>Treasurer Report System</h1>
+<p>NCE Finance Analysis</p>
+</div>
+
+<div class="card">
+
+<h3>Select Filters</h3>
+
+<select id="year"></select>
+
+<select id="semester">
+<option value="">Select Semester</option>
+<option>Semester I</option>
+<option>Semester II</option>
+</select>
+
+<button class="btn-blue" onclick="showApproved()">
+Show Approved Payments
+</button>
+
+<button class="btn-red" onclick="showRejected()">
+Show Rejected Payments
+</button>
+
+<button class="btn-green" onclick="downloadPDF()">
+Download PDF
+</button>
+
+</div>
+
+<div class="card">
+
+<div class="stats">
+
+<div class="box">
+<p>Total Approved Students</p>
+<h2 id="totalStudents">0</h2>
+</div>
+
+<div class="box">
+<p>Total Approved Money</p>
+<h2 id="totalMoney">MK0</h2>
+</div>
+
+<div class="box">
+<p>Total Rejected Money</p>
+<h2 id="rejectedMoney">MK0</h2>
+</div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h3 id="tableTitle">Approved Payments</h3>
+
+<table>
+
+<thead>
+<tr>
+<th>Name</th>
+<th>ID</th>
+<th>Semester</th>
+<th>Amount</th>
+<th>Transaction</th>
+<th>Date</th>
+</tr>
+</thead>
+
+<tbody id="tableBody">
+
+<tr>
+<td colspan="6" class="loading">
+Loading payments...
+</td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+getDocs
+}
+from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+/* FIREBASE CONFIG */
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyC2tLYcuYtItfwz4c1O7TOVEkUqvPXkQuQ",
+
+authDomain: "treasure-management-system.firebaseapp.com",
+
+projectId: "treasure-management-system",
+
+storageBucket: "treasure-management-system.firebasestorage.app",
+
+messagingSenderId: "776393173475",
+
+appId: "1:776393173475:web:3a5c0d6284b4b5cdcd58d6"
+
+};
+
+/* INIT FIREBASE */
+
+const app = initializeApp(firebaseConfig);
+
+const db = getFirestore(app);
+
+/* GLOBAL DATA */
+
+let payments = [];
+
+let currentMode = "PAID";
+
+/* LOAD PAYMENTS */
+
+async function loadPayments(){
+
+try{
+
+const querySnapshot =
+await getDocs(collection(db,"payments"));
+
+payments = [];
+
+querySnapshot.forEach((doc)=>{
+
+payments.push(doc.data());
+
+});
+
+loadYears();
+
+updateStats();
+
+}catch(error){
+
+console.log(error);
+
+alert("Failed to load payments");
+
+}
+
+}
+
+/* LOAD YEARS */
+
+function loadYears(){
+
+let set = new Set();
+
+payments.forEach(p=>{
+
+if(p.academicYear){
+
+set.add(p.academicYear);
+
+}
+
+});
+
+let year =
+document.getElementById("year");
+
+year.innerHTML =
+`<option value="">Select Academic Year</option>`;
+
+set.forEach(y=>{
+
+year.innerHTML +=
+`<option value="${y}">${y}</option>`;
+
+});
+
+}
+
+/* FILTER FUNCTION */
+
+function filterData(status){
+
+let year =
+document.getElementById("year").value;
+
+let semester =
+document.getElementById("semester").value;
+
+return payments.filter(p =>
+
+p.academicYear === year &&
+p.semester === semester &&
+p.status === status
+
+);
+
+}
+
+/* SHOW APPROVED */
+
+window.showApproved = function(){
+
+currentMode = "PAID";
+
+let data = filterData("PAID");
+
+renderTable(data);
+
+document.getElementById("tableTitle").innerText =
+"Approved Payments";
+
+updateStats();
+
+}
+
+/* SHOW REJECTED */
+
+window.showRejected = function(){
+
+currentMode = "REJECTED";
+
+let data = filterData("REJECTED");
+
+renderTable(data);
+
+document.getElementById("tableTitle").innerText =
+"Rejected Payments";
+
+updateStats();
+
+}
+
+/* RENDER TABLE */
+
+function renderTable(data){
+
+let tbody =
+document.getElementById("tableBody");
+
+tbody.innerHTML = "";
+
+if(data.length === 0){
+
+tbody.innerHTML = `
+<tr>
+<td colspan="6">
+No records found
+</td>
+</tr>
+`;
+
+return;
+
+}
+
+data.forEach(p=>{
+
+tbody.innerHTML += `
+
+<tr>
+
+<td>${p.fullName || ""}</td>
+
+<td>${p.studentId || ""}</td>
+
+<td>${p.semester || ""}</td>
+
+<td>MK${p.amount || 0}</td>
+
+<td>${p.transactionId || ""}</td>
+
+<td>${p.submittedAt || ""}</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+/* UPDATE STATS */
+
+function updateStats(){
+
+let approved = payments.filter(p =>
+p.status === "PAID"
+);
+
+let rejected = payments.filter(p =>
+p.status === "REJECTED"
+);
+
+let approvedTotal =
+approved.reduce((sum,p)=>{
+return sum + Number(p.amount || 0);
+},0);
+
+let rejectedTotal =
+rejected.reduce((sum,p)=>{
+return sum + Number(p.amount || 0);
+},0);
+
+document.getElementById("totalStudents").innerText =
+approved.length;
+
+document.getElementById("totalMoney").innerText =
+"MK " + approvedTotal;
+
+document.getElementById("rejectedMoney").innerText =
+"MK " + rejectedTotal;
+
+}
+
+/* DOWNLOAD PDF */
+
+window.downloadPDF = function(){
+
+const { jsPDF } = window.jspdf;
+
+let doc = new jsPDF();
+
+let year =
+document.getElementById("year").value;
+
+let semester =
+document.getElementById("semester").value;
+
+let status =
+currentMode === "REJECTED"
+? "REJECTED"
+: "PAID";
+
+let data = payments.filter(p =>
+
+p.academicYear === year &&
+p.semester === semester &&
+p.status === status
+
+);
+
+let title =
+status === "PAID"
+? "APPROVED PAYMENTS REPORT"
+: "REJECTED PAYMENTS REPORT";
+
+let fileName =
+status === "PAID"
+? "Approved_Report.pdf"
+: "Rejected_Report.pdf";
+
+let total =
+data.reduce((s,p)=>{
+return s + Number(p.amount || 0);
+},0);
+
+/* HEADER */
+
+doc.setFontSize(16);
+
+doc.text(title,10,10);
+
+doc.setFontSize(12);
+
+doc.text(`Academic Year: ${year}`,10,20);
+
+doc.text(`Semester: ${semester}`,10,30);
+
+doc.text(`Total Students: ${data.length}`,10,40);
+
+doc.text(`Total Amount: MK${total}`,10,50);
+
+let y = 70;
+
+/* DATA */
+
+data.forEach((p,i)=>{
+
+doc.text(
+
+`${i+1}. ${p.fullName} | ${p.studentId} | MK${p.amount}`,
+
+10,
+
+y
+
+);
+
+y += 10;
+
+if(y > 280){
+
+doc.addPage();
+
+y = 20;
+
+}
+
+});
+
+/* SAVE */
+
+doc.save(fileName);
+
+}
+
+/* INIT */
+
+loadPayments();
+
+</script>
+
+</body>
+</html>
