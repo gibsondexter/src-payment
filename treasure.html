@@ -265,6 +265,10 @@ background:#7c3aed;
 background:#299d63;
 }
 
+.menuButton{
+   background:#123724;
+}
+
 /* OVERLAY */
 
 .overlay{
@@ -319,6 +323,14 @@ onclick="location.href='view.html'">
 <button class="addBtn"
 onclick="location.href='add.html'">
 add treasure
+</button>
+
+<button class="menuButton"
+onclick="logoutUser()">
+
+<i class="fa-solid fa-right-from-bracket"></i>
+Logout
+
 </button>
 
 </div>
@@ -472,6 +484,19 @@ appId: "1:776393173475:web:3a5c0d6284b4b5cdcd58d6"
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+
+window.logoutUser = function(){
+
+if(confirm("Are you sure you want to logout?")){
+
+localStorage.removeItem("loggedUser");
+
+window.location.href = "index.html";
+
+}
+
+}
 
 /* MENU */
 
