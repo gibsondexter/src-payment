@@ -6,18 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>NCE Student Finance Portal</title>
-<div id="topBar" style="
-background:#fff;
-padding:12px;
-border-radius:10px;
-margin-bottom:15px;
-text-align:center;
-font-weight:bold;
-color:#1e40af;
-box-shadow:0 5px 15px rgba(0,0,0,0.1);
-">
-Welcome, <span id="userName">User</span>
-</div>
+
+<!-- FONT AWESOME -->
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
 <style>
 
@@ -32,6 +24,117 @@ body{
 background:linear-gradient(135deg,#eef2f7,#dbeafe);
 padding:20px;
 color:#111827;
+}
+
+/* TOP BAR */
+
+#topBar{
+background:#fff;
+padding:14px 18px;
+border-radius:14px;
+margin-bottom:15px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+position:sticky;
+top:10px;
+z-index:100;
+}
+
+.topLeft{
+display:flex;
+align-items:center;
+gap:12px;
+}
+
+.menuBtn{
+font-size:24px;
+color:#1e40af;
+cursor:pointer;
+}
+
+#userName{
+font-weight:bold;
+color:#1e40af;
+}
+
+/* SIDE MENU */
+
+#sideMenu{
+position:fixed;
+top:0;
+left:-280px;
+width:260px;
+height:100%;
+background:white;
+box-shadow:5px 0 20px rgba(0,0,0,0.2);
+z-index:999;
+padding:20px;
+transition:0.3s;
+overflow-y:auto;
+}
+
+#sideMenu.active{
+left:0;
+}
+
+.menuHeader{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:25px;
+}
+
+.menuHeader h2{
+color:#1e40af;
+font-size:20px;
+}
+
+.closeBtn{
+font-size:24px;
+cursor:pointer;
+color:#dc2626;
+}
+
+.menuButton{
+width:100%;
+padding:14px;
+border:none;
+border-radius:12px;
+margin-bottom:12px;
+font-size:15px;
+cursor:pointer;
+text-align:left;
+background:#eff6ff;
+color:#1e3a8a;
+transition:0.3s;
+}
+
+.menuButton i{
+margin-right:10px;
+}
+
+.menuButton:hover{
+background:#2563eb;
+color:white;
+}
+
+/* OVERLAY */
+
+#overlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.4);
+z-index:998;
+display:none;
+}
+
+#overlay.show{
+display:block;
 }
 
 .container{
@@ -156,6 +259,15 @@ font-weight:bold;
 color:#2563eb;
 }
 
+#notificationBox{
+border-left:5px solid #2563eb;
+}
+
+#notificationMsg{
+font-size:14px;
+line-height:1.6;
+}
+
 @media(max-width:600px){
 
 body{
@@ -180,37 +292,90 @@ font-size:14px;
 
 }
 
-#notificationBox{
-border-left:5px solid #2563eb;
-}
-
-#notificationMsg{
-font-size:14px;
-line-height:1.6;
-}
-
 </style>
 
 </head>
 
 <body>
 
-<div class="container">
-   <div class="card" id="notificationBox">
-<h2>🔔 Notification</h2>
-<div id="notificationMsg">Loading...</div>
+<!-- SIDE MENU -->
+
+<div id="sideMenu">
+
+<div class="menuHeader">
+<h2>📋 Menu</h2>
+
+<i class="fa-solid fa-xmark closeBtn"
+onclick="closeMenu()"></i>
 </div>
 
+<button class="menuButton"
+onclick="scrollToPayment()">
 
+<i class="fa-solid fa-money-bill-wave"></i>
+Payment Procedure
+
+</button>
+
+<button class="menuButton"
+onclick="logoutUser()">
+
+<i class="fa-solid fa-right-from-bracket"></i>
+Logout
+
+</button>
+
+</div>
+
+<!-- OVERLAY -->
+
+<div id="overlay" onclick="closeMenu()"></div>
+
+<!-- TOP BAR -->
+
+<div id="topBar">
+
+<div class="topLeft">
+
+<i class="fa-solid fa-bars menuBtn"
+onclick="openMenu()"></i>
+
+<div>
+Welcome,
+<span id="userName">User</span>
+</div>
+
+</div>
+
+</div>
+
+<div class="container">
+
+<div class="card" id="notificationBox">
+
+<h2>🔔 Notification</h2>
+
+<div id="notificationMsg">
+Loading...
+</div>
+
+</div>
 
 <div class="header">
-<h1>💳 SRC FEE PAYMENT METHOD</h1>
+
+<h1>💳 SRC FEE PAYMENT RECORDS</h1>
+
 <p>Nalikule College of Education</p>
+
 </div>
 
+
 <div class="card">
+
 <h2>📢 Portal Status</h2>
+
 <div id="portalMessage"></div>
+
 </div>
 
 <div class="card hidden" id="paymentCard">
@@ -283,15 +448,21 @@ color:white;
 font-size:15px;
 cursor:pointer;
 ">
+
 📜 View My Receipts
+
 </button>
 
 <div class="footer">
 Developed By Dexter Gibson
 </div>
+
 <div class="card hidden" id="receiptCard">
+
 <h2>📚 My Receipts</h2>
+
 <div id="receiptList"></div>
+
 </div>
 
 </div>
@@ -307,7 +478,6 @@ import {
 getFirestore,
 doc,
 getDoc,
-setDoc,
 addDoc,
 collection,
 query,
@@ -340,21 +510,94 @@ const app = initializeApp(firebaseConfig);
 
 const db = getFirestore(app);
 
+/* MENU FUNCTIONS */
+
+window.openMenu = function(){
+
+document.getElementById("sideMenu")
+.classList.add("active");
+
+document.getElementById("overlay")
+.classList.add("show");
+
+}
+
+window.closeMenu = function(){
+
+document.getElementById("sideMenu")
+.classList.remove("active");
+
+document.getElementById("overlay")
+.classList.remove("show");
+
+}
+
+window.scrollToPayment = function(){
+
+closeMenu();
+
+document.getElementById("paymentProcedure")
+.scrollIntoView({
+behavior:"smooth"
+});
+
+}
+
+window.logoutUser = function(){
+
+if(confirm("Are you sure you want to logout?")){
+
+localStorage.removeItem("loggedUser");
+
+window.location.href = "index.html";
+
+}
+
+}
+
+/* LOAD USER */
+
+function loadUser(){
+
+const user =
+JSON.parse(localStorage.getItem("loggedUser"));
+
+if(!user){
+
+document.getElementById("userName")
+.innerText = "Guest";
+
+return;
+
+}
+
+document.getElementById("userName")
+.innerText = user.name;
+
+}
+
+loadUser();
+
+/* CHECK STATUS */
+
 async function checkStudentStatus(){
 
 const user =
 JSON.parse(localStorage.getItem("loggedUser"));
 
-const box = document.getElementById("notificationMsg");
+const box =
+document.getElementById("notificationMsg");
 
 if(!user || user.role !== "student"){
+
 box.innerText = "Login required";
+
 return;
+
 }
 
 const studentId = user.reg;
 
-/* get payments */
 const q = query(
 collection(db,"payments"),
 where("studentId","==",studentId)
@@ -362,7 +605,6 @@ where("studentId","==",studentId)
 
 const snap = await getDocs(q);
 
-/* NO PAYMENT YET */
 if(snap.empty){
 
 box.innerHTML = `
@@ -371,6 +613,7 @@ Please complete your school fees payment.
 `;
 
 return;
+
 }
 
 let latest = null;
@@ -379,27 +622,30 @@ snap.forEach(doc=>{
 latest = doc.data();
 });
 
-/* PENDING */
 if(latest.status === "PENDING"){
 
 box.innerHTML = `
 ⏳ Payment Submitted<br><br>
-Status: <b style="color:orange;">Waiting for Treasurer Approval</b>
+Status:
+<b style="color:orange;">
+Waiting for Treasurer Approval
+</b>
 `;
 
 }
 
-/* APPROVED */
 else if(latest.status === "PAID"){
 
 box.innerHTML = `
 ✅ Payment Approved<br><br>
-<button onclick="viewReceipt()">View Receipt</button>
+
+<button onclick="viewReceipt()">
+View Receipt
+</button>
 `;
 
 }
 
-/* REJECTED */
 else if(latest.status === "REJECTED"){
 
 box.innerHTML = `
@@ -410,23 +656,6 @@ Reason: Please re-submit correct payment
 }
 
 }
-/*----------LOAD USER---------*/
-
-function loadUser(){
-
-const user =
-JSON.parse(localStorage.getItem("loggedUser"));
-
-if(!user){
-document.getElementById("userName").innerText = "Guest";
-return;
-}
-
-document.getElementById("userName").innerText = user.name;
-
-}
-
-loadUser();
 
 /* IMAGE PREVIEW */
 
@@ -440,9 +669,11 @@ const reader = new FileReader();
 
 reader.onload = function(e){
 
-document.getElementById("preview").src = e.target.result;
+document.getElementById("preview").src =
+e.target.result;
 
-document.getElementById("preview").style.display = "block";
+document.getElementById("preview")
+.style.display = "block";
 
 }
 
@@ -450,35 +681,49 @@ reader.readAsDataURL(file);
 
 }
 
-/* LOAD PORTAL SETTINGS */
+/* LOAD PORTAL */
 
 async function checkPortal(){
 
-const portalMessage = document.getElementById("portalMessage");
-const paymentCard = document.getElementById("paymentCard");
+const portalMessage =
+document.getElementById("portalMessage");
+
+const paymentCard =
+document.getElementById("paymentCard");
 
 try{
 
-const settingsRef = doc(db,"settings","financeSettings");
-const settingsSnap = await getDoc(settingsRef);
+const settingsRef =
+doc(db,"settings","financeSettings");
+
+const settingsSnap =
+await getDoc(settingsRef);
 
 if(!settingsSnap.exists()){
+
 portalMessage.innerHTML = `
 <div class="portalClosed">
-No settings found. Treasurer must open portal first.
+No settings found.
+Treasurer must open portal first.
 </div>`;
+
 return;
+
 }
 
 const settings = settingsSnap.data();
 
 if(settings.portalOpen !== true){
+
 portalMessage.innerHTML = `
 <div class="portalClosed">
 🚫 Portal Closed
 </div>`;
+
 paymentCard.classList.add("hidden");
+
 return;
+
 }
 
 portalMessage.innerHTML = `
@@ -491,19 +736,28 @@ Amount: MK${settings.amount}
 
 paymentCard.classList.remove("hidden");
 
-document.getElementById("year").innerText = settings.academicYear;
-document.getElementById("semesterText").innerText = settings.semester;
-document.getElementById("portalAmount").innerText = "MK" + settings.amount;
+document.getElementById("year")
+.innerText = settings.academicYear;
+
+document.getElementById("semesterText")
+.innerText = settings.semester;
+
+document.getElementById("portalAmount")
+.innerText = "MK" + settings.amount;
 
 }catch(err){
+
 console.log(err);
+
 portalMessage.innerHTML = `
 <div class="portalClosed">
 Firebase Error (check rules)
 </div>`;
+
 }
 
 }
+
 /* SUBMIT PAYMENT */
 
 window.submitPayment = async function(){
@@ -523,8 +777,6 @@ document.getElementById("amount").value;
 const receiptImage =
 document.getElementById("preview").src;
 
-/* VALIDATION */
-
 if(
 !fullName ||
 !studentId ||
@@ -539,8 +791,6 @@ return;
 
 }
 
-/* LOAD SETTINGS */
-
 const settingsRef =
 doc(db,"settings","financeSettings");
 
@@ -548,8 +798,6 @@ const settingsSnap =
 await getDoc(settingsRef);
 
 const settings = settingsSnap.data();
-
-/* CHECK DUPLICATE TRANSACTION */
 
 const txQuery = query(
 collection(db,"payments"),
@@ -565,8 +813,6 @@ alert("Transaction ID already used");
 return;
 
 }
-
-/* CHECK SAME STUDENT */
 
 const studentQuery = query(
 collection(db,"payments"),
@@ -586,46 +832,33 @@ return;
 
 }
 
-/* CONFIRM */
-
 if(!confirm(
 "WARNING:\n\nSubmitting cannot be undone.\nContinue?"
 )){
-return;
-}
 
-/* SAVE PAYMENT */
+return;
+
+}
 
 await addDoc(collection(db,"payments"),{
 
 fullName: fullName,
-
 studentId: studentId,
-
 transactionId: transactionId,
-
 amount: amount,
-
 receiptImage: receiptImage,
-
 academicYear: settings.academicYear,
-
 semester: settings.semester,
-
 status: "PENDING",
-
 submittedAt: new Date().toLocaleString()
 
 });
 
-/* SUCCESS */
-
 document.getElementById("paymentCard")
 .classList.add("hidden");
 
-/* SUCCESS */
-
-document.getElementById("portalMessage").innerHTML = `
+document.getElementById("portalMessage")
+.innerHTML = `
 <div class="portalOpen">
 ✅ Payment Submitted Successfully<br><br>
 You can still view your receipt history below
@@ -633,7 +866,11 @@ You can still view your receipt history below
 `;
 
 alert("Payment submitted successfully");
+
 }
+
+/* VIEW RECEIPT */
+
 window.viewReceipt = async function(){
 
 const user =
@@ -665,13 +902,20 @@ alert(
 
 }
 
+/* LOAD RECEIPTS */
+
 window.loadMyReceipts = async function(){
 
-const user = JSON.parse(localStorage.getItem("loggedUser"));
+const user =
+JSON.parse(localStorage.getItem("loggedUser"));
+
 if(!user) return;
 
-const box = document.getElementById("receiptList");
-document.getElementById("receiptCard").classList.remove("hidden");
+const box =
+document.getElementById("receiptList");
+
+document.getElementById("receiptCard")
+.classList.remove("hidden");
 
 box.innerHTML = "Loading receipts...";
 
@@ -683,8 +927,11 @@ where("studentId","==",user.reg)
 const snap = await getDocs(q);
 
 if(snap.empty){
+
 box.innerHTML = "No receipts found";
+
 return;
+
 }
 
 let html = "";
@@ -692,18 +939,28 @@ let html = "";
 let grouped = {};
 
 snap.forEach(doc=>{
+
 const d = doc.data();
 
-const key = d.academicYear + " | " + d.semester;
+const key =
+d.academicYear + " | " + d.semester;
 
 if(!grouped[key]) grouped[key] = [];
 
 grouped[key].push(d);
+
 });
 
 for(let key in grouped){
 
-html += `<h3 style="margin-top:15px;color:#2563eb;">${key}</h3>`;
+html += `
+<h3 style="
+margin-top:15px;
+color:#2563eb;
+">
+${key}
+</h3>
+`;
 
 grouped[key].forEach(r=>{
 
@@ -724,11 +981,14 @@ box-shadow:0 2px 6px rgba(0,0,0,0.1);
 
 </div>
 `;
+
 });
+
 }
 
 box.innerHTML = html;
-};
+
+}
 
 /* INIT */
 
